@@ -1,6 +1,7 @@
 // Huy hiệu: điều kiện được tính từ tiến độ của bé
 import { TOPICS } from './index';
-import type { Grade } from './types';
+import { MATH_TOPICS } from '../math';
+import type { Grade, SubjectId } from './types';
 
 export interface BadgeStats {
   sessions: number;
@@ -8,8 +9,8 @@ export interface BadgeStats {
   streak: number;
   totalStars: number;
   reviewDone: number;
-  /** Số chủ đề đã có sao, theo lớp */
-  topicsWithStars: (grade: Grade) => number;
+  /** Số chủ đề đã có sao, theo môn và lớp */
+  topicsWithStars: (subject: SubjectId, grade: Grade) => number;
 }
 
 export interface Badge {
@@ -20,7 +21,8 @@ export interface Badge {
   earned: (s: BadgeStats) => boolean;
 }
 
-const gradeCount = (g: Grade) => TOPICS.filter((t) => t.grade === g).length;
+const gradeCount = (s: SubjectId, g: Grade) =>
+  (s === 'math' ? MATH_TOPICS : TOPICS).filter((t) => t.grade === g).length;
 
 export const BADGES: Badge[] = [
   { id: 'first', icon: '🎉', name: 'Khởi đầu', desc: 'Chơi xong lượt đầu tiên', earned: (s) => s.sessions >= 1 },
@@ -40,8 +42,15 @@ export const BADGES: Badge[] = [
   ...([1, 2, 3, 4, 5] as Grade[]).map((g) => ({
     id: `grade${g}`,
     icon: '🎓',
-    name: `Xong lớp ${g}`,
-    desc: `Có sao ở mọi chủ đề lớp ${g}`,
-    earned: (s: BadgeStats) => s.topicsWithStars(g) >= gradeCount(g),
+    name: `Tiếng Anh lớp ${g}`,
+    desc: `Có sao ở mọi chủ đề Tiếng Anh lớp ${g}`,
+    earned: (s: BadgeStats) => s.topicsWithStars('en', g) >= gradeCount('en', g),
+  })),
+  ...([1, 2, 3] as Grade[]).map((g) => ({
+    id: `math${g}`,
+    icon: '🧮',
+    name: `Toán lớp ${g}`,
+    desc: `Có sao ở mọi chủ đề Toán lớp ${g}`,
+    earned: (s: BadgeStats) => s.topicsWithStars('math', g) >= gradeCount('math', g),
   })),
 ];

@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { ACTIVITIES, GRADES, PLAYERS, TOPICS } from '../data';
+import { ACTIVITIES, PLAYERS } from '../data';
+import { MATH_ACTIVITIES } from '../math';
+import { SUBJECTS, findTopic, isMath, topicsOf } from '../data/subjects';
 import { BADGES } from '../data/badges';
 import { levelOf } from '../data/levels';
 import { emptyProgress, sumStars, totalStars, type AllProgress } from '../app/progress';
@@ -8,6 +10,17 @@ import { Screen, Title, TopBar } from '../components/ui';
 
 const CARD = 'w-full max-w-3xl rounded-3xl bg-white p-4 shadow-[0_5px_0_#0002]';
 const H = 'm-0 mb-2 text-xl font-extrabold';
+
+/** Nhãn của một câu hay sai: từ tiếng Anh, hoặc đề Toán */
+function weakLabel(topicId: string, key: string) {
+  const t = findTopic(topicId);
+  if (!t || !isMath(t)) return key;
+  try {
+    return `🔢 ${(JSON.parse(key) as { label: string }).label}`;
+  } catch {
+    return key;
+  }
+}
 
 const fmt = (iso: string) => {
   const d = new Date(iso);
@@ -63,40 +76,45 @@ export function Report({ all, onBack }: { all: AllProgress; onBack: () => void }
         </p>
       </div>
 
-      <div className={CARD}>
-        <h3 className={H}>Theo lớp</h3>
-        {GRADES.map((g) => {
-          const topics = TOPICS.filter((t) => t.grade === g.id);
-          const played = topics.filter((t) => sumStars(p.stars[t.id]) > 0);
-          return (
-            <details key={g.id} className="border-b border-black/5 py-1.5 last:border-0">
-              <summary className="cursor-pointer text-lg font-bold">
-                {g.label}: {played.length}/{topics.length} chủ đề có sao
-              </summary>
-              <div className="mt-1 flex flex-col gap-1 pl-2 text-base">
-                {topics.map((t) => (
-                  <div key={t.id} className="flex justify-between gap-2">
-                    <span>
-                      {t.icon} {t.title}
-                    </span>
-                    <span className="font-bold whitespace-nowrap">⭐ {sumStars(p.stars[t.id])}</span>
-                  </div>
-                ))}
-              </div>
-            </details>
-          );
-        })}
-      </div>
+      {SUBJECTS.map((s) => (
+        <div key={s.id} className={CARD}>
+          <h3 className={H}>
+            {s.icon} {s.name}
+          </h3>
+          {s.grades.map((gid) => {
+            const g = { id: gid, label: `Lớp ${gid}` };
+            const topics = topicsOf(s.id).filter((t) => t.grade === g.id);
+            const played = topics.filter((t) => sumStars(p.stars[t.id]) > 0);
+            return (
+              <details key={g.id} className="border-b border-black/5 py-1.5 last:border-0">
+                <summary className="cursor-pointer text-lg font-bold">
+                  {g.label}: {played.length}/{topics.length} chủ đề có sao
+                </summary>
+                <div className="mt-1 flex flex-col gap-1 pl-2 text-base">
+                  {topics.map((t) => (
+                    <div key={t.id} className="flex justify-between gap-2">
+                      <span>
+                        {t.icon} {t.title}
+                      </span>
+                      <span className="font-bold whitespace-nowrap">⭐ {sumStars(p.stars[t.id])}</span>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      ))}
 
       <div className={CARD}>
-        <h3 className={H}>📒 Từ hay sai ({weak.length})</h3>
+        <h3 className={H}>📒 Câu hay sai ({weak.length})</h3>
         {weak.length === 0 ? (
-          <p className="m-0 opacity-75">Chưa có từ nào bé hay sai.</p>
+          <p className="m-0 opacity-75">Chưa có câu nào bé hay sai.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {weak.slice(0, 30).map((r) => (
               <span key={r.topicId + r.en} className="rounded-full bg-red-50 px-3 py-1 font-bold">
-                {r.en} <span className="text-bad">×{r.wrong}</span>
+                {weakLabel(r.topicId, r.en)} <span className="text-bad">×{r.wrong}</span>
               </span>
             ))}
           </div>
@@ -110,8 +128,8 @@ export function Report({ all, onBack }: { all: AllProgress; onBack: () => void }
         ) : (
           <div className="flex flex-col gap-1 text-base">
             {p.history.slice(0, 20).map((h, k) => {
-              const t = TOPICS.find((x) => x.id === h.topicId);
-              const a = ACTIVITIES.find((x) => x.id === h.activity);
+              const t = findTopic(h.topicId);
+              const a = [...ACTIVITIES, ...MATH_ACTIVITIES].find((x) => x.id === h.activity);
               return (
                 <div key={k} className="flex justify-between gap-2 border-b border-black/5 py-1 last:border-0">
                   <span>

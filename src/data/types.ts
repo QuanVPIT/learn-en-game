@@ -1,3 +1,5 @@
+import type { MathActId } from '../math/types';
+
 export type Lang = 'en' | 'vi';
 export type Grade = 1 | 2 | 3 | 4 | 5;
 
@@ -24,8 +26,13 @@ export interface Topic {
   words: Word[];
 }
 
-export type ActivityId =
+export type EnActivityId =
   'learn' | 'listen' | 'read' | 'spell' | 'sentence' | 'fill' | 'qna' | 'speak' | 'speakSentence' | 'challenge';
+/** Mã trò chơi của mọi môn */
+export type ActivityId = EnActivityId | MathActId;
+
+/** Các môn học */
+export type SubjectId = 'en' | 'math';
 
 export interface Activity {
   id: ActivityId;

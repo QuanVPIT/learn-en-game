@@ -1,7 +1,19 @@
-# Bé Học Tiếng Anh 🦷
+# Bé Giỏi Mọi Môn 🦉
 
-Game học tiếng Anh tiểu học (lớp 1–5) cho bé **Nic Sún Răng** và **Ny Đen Đen**.
-Chủ đề lớp 2–5 bám theo tên các Unit sách **Tiếng Anh Global Success**; lớp 1 là phần ôn (màu, số, cơ thể, gia đình).
+Game học nhiều môn cho bé **Nic Sún Răng** và **Ny Đen Đen**, dẫn dắt bởi linh vật **Cú Bông**.
+
+| Môn          | Thế giới     | Lớp | Theo sách                                         |
+| ------------ | ------------ | --- | ------------------------------------------------- |
+| 📖 Tiếng Anh | Đảo Chữ Cái  | 1–5 | Tiếng Anh Global Success (lớp 1 là phần ôn)       |
+| 🧮 Toán      | Thành Phố Số | 1–3 | Mạch chủ đề Toán _Kết nối tri thức với cuộc sống_ |
+
+Câu hỏi Toán được tạo ngẫu nhiên nên chơi mãi không lặp: đếm hình, nghe số, tính nhanh, điền số thiếu,
+so sánh > < =, toán đố (nhân vật là Nic và Ny), xem đồng hồ, hình học, đo lường, tiền Việt Nam, phân số, số La Mã.
+Mọi môn dùng chung cách chơi: chọn độ khó (9 / 6 / 3 giây), mỗi câu trả lời 1 lần, cuối lượt báo điểm + câu sai,
+làm lại câu sai, Sổ ôn tập, chuỗi ngày học, huy hiệu, báo cáo bố mẹ.
+
+Hình linh vật, biểu tượng môn và nền thế giới vẽ bằng Gemini (prompt ở `design/GEMINI_PROMPTS.md`),
+xử lý xoá nền và nén thành `public/img/*.webp`.
 
 Chơi online: https://quanvpit.github.io/learn-en-game/
 
@@ -38,6 +50,10 @@ React 18 · TypeScript · Vite · Tailwind CSS v4 · Vitest · ESLint + Prettier
 LearnENGame/
 ├── .github/workflows/deploy.yml  # Tự kiểm tra + deploy khi đẩy code lên main
 ├── public/audio/                 # File giọng đọc + manifest.json (tạo bằng npm run audio:mac)
+├── public/img/                   # Linh vật, biểu tượng môn, nền thế giới (webp)
+├── design/GEMINI_PROMPTS.md      # Prompt tạo ảnh bằng Gemini
+├── src/math/                     # Môn Toán: chủ đề lớp 1–3, bộ tạo câu hỏi, hình minh hoạ, màn chơi
+├── src/data/subjects.ts          # Danh sách môn học (thêm môn mới ở đây)
 ├── scripts/gen-audio.ts          # Script tạo giọng đọc AI
 ├── src/
 │   ├── main.tsx                  # Điểm khởi động

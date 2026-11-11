@@ -1,6 +1,7 @@
 // Tiến độ của từng bé: sao, sổ ôn tập, lịch sử chơi, chuỗi ngày học, huy hiệu.
 // Toàn bộ là hàm thuần (không đụng tới localStorage) để dễ kiểm thử.
-import { TOPICS, type ActivityId, type Grade } from '../data';
+import type { ActivityId, Grade, SubjectId } from '../data';
+import { topicsOf } from '../data/subjects';
 import { BADGES, type BadgeStats } from '../data/badges';
 import type { LevelId } from '../data/levels';
 
@@ -98,7 +99,8 @@ export function badgeStats(p: PlayerProgress): BadgeStats {
     streak: p.streak.count,
     totalStars: totalStars(p),
     reviewDone: p.reviewDone,
-    topicsWithStars: (g: Grade) => TOPICS.filter((t) => t.grade === g && sumStars(p.stars[t.id]) > 0).length,
+    topicsWithStars: (subject: SubjectId, g: Grade) =>
+      topicsOf(subject).filter((t) => t.grade === g && sumStars(p.stars[t.id]) > 0).length,
   };
 }
 

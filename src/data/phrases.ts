@@ -3,7 +3,8 @@ import { TOPICS } from './index';
 import { PLAYERS } from './players';
 import { dialog } from './lessons';
 import { BADGES } from './badges';
-import type { Lang, Player } from './types';
+import type { Lang, Player, SubjectId } from './types';
+import { MATH_TOPICS, mathPhrases } from '../math';
 
 /** {n} = tên đầy đủ, {s} = tên ngắn */
 export const fillName = (t: string, p: Player) => t.replaceAll('{n}', p.name).replaceAll('{s}', p.short);
@@ -11,7 +12,6 @@ export const fillName = (t: string, p: Player) => t.replaceAll('{n}', p.name).re
 export const PRAISES_COMMON = [
   'Ối giời ơi! {n} thông minh hơn cả cô giáo luôn!',
   'Vèo vèo! {n} làm nhanh như tên lửa!',
-  'Bố ơi mẹ ơi, {n} sắp thành giáo viên tiếng Anh rồi!',
   'Chuẩn không cần chỉnh! {n} number one!',
   'Ha ha! {n} đúng rồi! Cả nhà vỗ tay bép bép!',
   'Đỉnh của chóp! {n} giỏi quá trời quá đất!',
@@ -19,6 +19,17 @@ export const PRAISES_COMMON = [
   'Úi chà chà! {n} giỏi thế này thì con mèo nhà bên cũng phải học theo!',
   'Tèn ten! {n} lại đúng nữa rồi, máy tính sắp hết lời khen luôn!',
 ];
+
+/** Lời khen riêng theo môn */
+export const PRAISES_SUBJECT: Record<SubjectId, string[]> = {
+  en: ['Bố ơi mẹ ơi, {n} sắp thành giáo viên tiếng Anh rồi!'],
+  math: [
+    'Bố ơi mẹ ơi, {n} sắp thành nhà toán học rồi!',
+    'Máy tính bỏ túi cũng phải chào thua {n}!',
+    'Tính nhanh như chớp! {n} là thần đồng toán học!',
+    'Một cộng một bằng hai, {n} giỏi nhất không ai bằng!',
+  ],
+};
 
 export const PRAISES_OWN: Record<string, string[]> = {
   nic: [
@@ -79,9 +90,15 @@ export const TIMEOUT_TEASE = [
 ];
 
 export const DONE: Record<1 | 2 | 3, string[]> = {
-  3: ['Ba ngôi sao! {n} là vua tiếng Anh luôn!', 'Tuyệt cú mèo! Ba sao luôn! {n} giỏi nhất quả đất!'],
+  3: ['Tuyệt cú mèo! Ba sao luôn! {n} giỏi nhất quả đất!', 'Ba ngôi sao lấp lánh! {n} đỉnh quá đi thôi!'],
   2: ['Hai ngôi sao! {n} giỏi lắm, chơi lại để lấy ba sao nào!', 'Hay lắm {n}! Thêm chút nữa là ba sao rồi!'],
   1: ['Một ngôi sao! {n} đã cố gắng rồi, mình luyện thêm nha!', 'Được một sao rồi! Chơi lại nào {n} ơi!'],
+};
+
+/** Lời khen ba sao riêng theo môn */
+export const DONE_SUBJECT: Record<SubjectId, string> = {
+  en: 'Ba ngôi sao! {n} là vua tiếng Anh luôn!',
+  math: 'Ba ngôi sao! {n} là vua toán học luôn!',
 };
 
 export const DONE_OWN: Record<string, string> = {
@@ -91,8 +108,10 @@ export const DONE_OWN: Record<string, string> = {
 
 /** Các câu dẫn dắt */
 export const PROMPTS = {
-  welcome: 'Xin chào các bé! Bé nào đang chơi đây nhỉ?',
+  welcome: 'Xin chào các bé! Chào mừng đến với Bé Giỏi Mọi Môn! Bé nào đang chơi đây nhỉ?',
   hello: (p: Player) => `Xin chào ${p.name}!`,
+  chooseSubject: (p: Player) => `${p.name} muốn học môn gì hôm nay?`,
+  helloMath: (p: Player) => `Cùng vào Thành Phố Số học toán nào ${p.short} ơi!`,
   helloEn: (p: Player) => `Hello ${p.short}! Let's learn English!`,
   chooseTopic: (p: Player) => `${p.name} muốn học chủ đề nào?`,
   review: (p: Player) => `${p.name} ôn lại những câu hay sai nào!`,
@@ -108,6 +127,12 @@ export function allPhrases(): { lang: Lang; text: string }[] {
   add('vi', PROMPTS.welcome);
   for (const p of PLAYERS) {
     add('vi', PROMPTS.hello(p));
+    add('vi', PROMPTS.chooseSubject(p));
+    add('vi', PROMPTS.helloMath(p));
+    Object.values(PRAISES_SUBJECT)
+      .flat()
+      .forEach((t) => add('vi', fillName(t, p)));
+    Object.values(DONE_SUBJECT).forEach((t) => add('vi', fillName(t, p)));
     add('en', PROMPTS.helloEn(p));
     add('vi', PROMPTS.chooseTopic(p));
     add('vi', PROMPTS.review(p));
@@ -137,6 +162,9 @@ export function allPhrases(): { lang: Lang; text: string }[] {
       add('en', d.a);
     }
   }
+
+  for (const t of MATH_TOPICS) add('vi', t.title);
+  mathPhrases().forEach((t) => add('vi', t));
 
   // Bỏ trùng
   const seen = new Set<string>();

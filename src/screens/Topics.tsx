@@ -1,103 +1,136 @@
 import { useEffect, useState } from 'react';
-import { GRADES, TOPICS, type Grade, type Topic } from '../data';
-import { activitiesFor } from '../data/lessons';
+import type { Grade } from '../data';
+import { maxStars, topicsOf, type AnyTopic, type Subject } from '../data/subjects';
 import { sfx } from '../lib/sfx';
 import { storage } from '../lib/storage';
 import { cx } from '../lib/cx';
 import { usePlayer } from '../app/player';
-import { sumStars, totalStars, type PlayerProgress } from '../app/progress';
-import { Screen, Title, TopBar } from '../components/ui';
+import { sumStars, type PlayerProgress } from '../app/progress';
+import { reviewCount } from '../app/quiz';
+import { Chip, Screen, Title, TopBar } from '../components/ui';
 
-const CHIP = 'rounded-full bg-white px-3.5 py-1 text-base font-extrabold shadow-[0_3px_0_#0002] active:translate-y-0.5';
+// Đường zigzag trên bản đồ: lệch trái / giữa / phải
+const OFFSETS = [0, 14, 28, 14];
 
-/** Chọn lớp và chủ đề; lối vào Sổ ôn tập, Huy hiệu, Báo cáo bố mẹ */
+/** Bản đồ chủ đề theo lớp của một môn; lối vào Sổ ôn tập */
 export function Topics({
+  subject,
   progress,
   onPick,
   onBack,
   onReview,
-  onBadges,
-  onReport,
 }: {
+  subject: Subject;
   progress: PlayerProgress;
-  onPick: (t: Topic) => void;
+  onPick: (t: AnyTopic) => void;
   onBack: () => void;
   onReview: () => void;
-  onBadges: () => void;
-  onReport: () => void;
 }) {
   const player = usePlayer();
-  const [grade, setGrade] = useState<Grade>(() => storage.get('grade', 2));
-  useEffect(() => storage.set('grade', grade), [grade]);
-  const reviewCount = Object.keys(progress.review).length;
+  const key = `grade.${subject.id}`;
+  const [grade, setGrade] = useState<Grade>(() => {
+    const g = storage.get<Grade>(key, subject.grades[Math.min(1, subject.grades.length - 1)]);
+    return subject.grades.includes(g) ? g : subject.grades[0];
+  });
+  useEffect(() => storage.set(key, grade), [grade]);
+  const review = reviewCount(progress, subject.id);
+  const topics = topicsOf(subject.id).filter((t) => t.grade === grade);
+  const subjectStars = topicsOf(subject.id).reduce((n, t) => n + sumStars(progress.stars[t.id]), 0);
 
   return (
     <Screen scroll>
       <TopBar onBack={onBack}>
-        <Title>Chọn chủ đề nào {player.short}! 📚</Title>
+        <Title>
+          {subject.icon} {subject.world}
+        </Title>
       </TopBar>
 
       <div className="flex flex-wrap justify-center gap-2">
-        <button onClick={onBack} className={CHIP}>
-          {player.face} {player.name} · <u>đổi bé</u>
-        </button>
-        <span className={CHIP}>🌟 {totalStars(progress)} sao</span>
-        <span className={CHIP}>🔥 {progress.streak.count} ngày</span>
+        <Chip>
+          {player.face} {player.short}
+        </Chip>
+        <Chip>⭐ {subjectStars} sao</Chip>
+        <Chip>🔥 {progress.streak.count} ngày</Chip>
+        <Chip onClick={review ? onReview : undefined} className={review ? 'bg-amber-200!' : 'opacity-60'}>
+          📒 Sổ ôn tập{review ? ` (${review})` : ''}
+        </Chip>
       </div>
 
-      <div className="flex flex-wrap justify-center gap-2">
-        <button
-          onClick={onReview}
-          disabled={!reviewCount}
-          className={cx(CHIP, reviewCount ? 'bg-amber-200' : '')}
-          title="Ôn lại những câu hay sai"
-        >
-          📒 Sổ ôn tập{reviewCount ? ` (${reviewCount})` : ''}
-        </button>
-        <button onClick={onBadges} className={CHIP}>
-          🏅 Huy hiệu ({progress.badges.length})
-        </button>
-        <button onClick={onReport} className={CHIP}>
-          📊 Bố mẹ
-        </button>
-      </div>
-
-      {/* Thanh chọn lớp: 5 nút chia đều, luôn hiện đủ */}
-      <div className="grid w-full max-w-xl grid-cols-5 gap-1 rounded-3xl bg-white/60 p-1">
-        {GRADES.map((g) => (
+      {/* Thanh chọn lớp: các nút chia đều, luôn hiện đủ */}
+      <div
+        className="grid w-full max-w-xl gap-1 rounded-full border-4 border-white bg-white/60 p-1 shadow-[0_4px_0_#0001]"
+        style={{ gridTemplateColumns: `repeat(${subject.grades.length}, minmax(0, 1fr))` }}
+      >
+        {subject.grades.map((g) => (
           <button
-            key={g.id}
+            key={g}
             onClick={() => {
               sfx.pop();
-              setGrade(g.id);
+              setGrade(g);
             }}
             className={cx(
-              'flex min-w-0 flex-col items-center rounded-2xl px-1 py-1.5 leading-tight font-extrabold',
-              grade === g.id ? 'bg-brand text-white shadow-[0_4px_0_var(--color-brand-dark)]' : 'active:bg-white',
+              'rounded-full px-1 py-2 text-[clamp(15px,4vw,20px)] leading-tight font-extrabold whitespace-nowrap transition',
+              grade === g
+                ? 'bg-gradient-to-b from-[var(--theme)] to-[var(--theme-dark)] text-white shadow-[0_4px_0_var(--theme-dark)]'
+                : 'active:bg-white',
             )}
           >
-            <span className="text-[clamp(15px,4vw,20px)] whitespace-nowrap">{g.label}</span>
-            <small className="hidden text-[11px] font-semibold opacity-75 sm:block">{g.note}</small>
+            Lớp {g}
           </button>
         ))}
       </div>
 
-      <div className="grid w-full max-w-4xl grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
-        {TOPICS.filter((t) => t.grade === grade).map((t) => (
-          <button
-            key={t.id}
-            onClick={() => onPick(t)}
-            className="flex flex-col items-center rounded-3xl border-4 bg-white px-1.5 py-2.5 active:scale-95"
-            style={{ borderColor: t.color, boxShadow: `0 5px 0 ${t.color}` }}
-          >
-            <span className="text-[46px] leading-tight">{t.icon}</span>
-            <span className="text-center text-[17px] leading-tight font-extrabold">{t.title}</span>
-            <span className="text-sm opacity-75">{t.vi}</span>
-            <span className="text-sm font-bold">
-              ⭐ {sumStars(progress.stars[t.id])}/{(activitiesFor(t).length - 1) * 3}
-            </span>
-          </button>
-        ))}
+      {/* Bản đồ: các chủ đề nối nhau theo đường zigzag */}
+      <div className="flex w-full max-w-xl flex-col pb-4">
+        {topics.map((t, i) => {
+          const stars = sumStars(progress.stars[t.id]);
+          const max = maxStars(t);
+          const done = stars >= max && max > 0;
+          const off = OFFSETS[i % OFFSETS.length];
+          const nextOff = OFFSETS[(i + 1) % OFFSETS.length];
+          return (
+            <div key={t.id} className="flex flex-col">
+              <button
+                onClick={() => onPick(t)}
+                className="flex animate-rise items-center gap-3 text-left active:scale-[0.97]"
+                style={{ marginLeft: `${off}%`, animationDelay: `${i * 0.05}s` }}
+              >
+                <span
+                  className="relative flex size-[76px] flex-none items-center justify-center rounded-full border-[5px] border-white text-[40px]"
+                  style={{
+                    background: `radial-gradient(circle at 35% 30%, #fff8, transparent 45%), ${t.color}`,
+                    boxShadow: `0 6px 0 color-mix(in srgb, ${t.color} 60%, #000), 0 10px 20px #0002`,
+                  }}
+                >
+                  {t.icon}
+                  <span className="absolute -top-1 -left-1 flex size-7 items-center justify-center rounded-full border-2 border-white bg-[var(--theme-dark)] text-sm font-black text-white">
+                    {i + 1}
+                  </span>
+                  {done && <span className="absolute -right-2 -bottom-1 text-2xl">👑</span>}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col rounded-3xl border-4 border-white bg-white/85 px-3 py-1.5 shadow-[0_4px_0_#0001] backdrop-blur">
+                  <span className="text-[17px] leading-tight font-extrabold">{t.title}</span>
+                  <span className="truncate text-sm opacity-70">{t.vi}</span>
+                  <span className="mt-0.5 flex items-center gap-2 text-sm font-bold">
+                    ⭐ {stars}/{max}
+                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-black/10">
+                      <span
+                        className="block h-full rounded-full bg-gradient-to-r from-sun to-[var(--theme)]"
+                        style={{ width: `${max ? (stars / max) * 100 : 0}%` }}
+                      />
+                    </span>
+                  </span>
+                </span>
+              </button>
+              {i < topics.length - 1 && (
+                <span
+                  className="my-1 h-6 border-l-[5px] border-dotted border-white/90"
+                  style={{ marginLeft: `calc(${(off + nextOff) / 2}% + 36px)` }}
+                />
+              )}
+            </div>
+          );
+        })}
       </div>
     </Screen>
   );

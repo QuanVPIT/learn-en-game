@@ -10,7 +10,7 @@ describe('bộ câu hỏi', () => {
       for (const a of activitiesFor(t).filter((x) => x.id !== 'learn')) {
         const q = buildQueue(t, a);
         expect(q).toHaveLength(QUESTIONS);
-        if (a.id === 'fill') q.forEach((x) => expect(fillBlank(t, x.word)).not.toBeNull());
+        if (a.id === 'fill') q.forEach((x) => x.kind === 'en' && expect(fillBlank(t, x.word)).not.toBeNull());
       }
     }
   });
@@ -19,14 +19,14 @@ describe('bộ câu hỏi', () => {
     const t = TOPICS.find((x) => x.id === 'zoo')!;
     const p = recordAnswer(emptyProgress(), 'zoo', 'snake', false);
     const listen = ACTIVITIES.find((a) => a.id === 'listen')!;
-    expect(buildQueue(t, listen, p).some((q) => q.word.en === 'snake')).toBe(true);
+    expect(buildQueue(t, listen, p).some((q) => q.kind === 'en' && q.word.en === 'snake')).toBe(true);
   });
 
   it('sổ ôn tập lấy từ hay sai ở mọi chủ đề', () => {
     let p = recordAnswer(emptyProgress(), 'zoo', 'snake', false);
     p = recordAnswer(p, 'g5health', 'fever', false);
     const items = buildReviewQueue(p);
-    expect(items.map((i) => i.word.en).sort()).toEqual(['fever', 'snake']);
+    expect(items.map((i) => (i.kind === 'en' ? i.word.en : '')).sort()).toEqual(['fever', 'snake']);
   });
 
   it('thời gian: trò ghép / xếp / nói gấp 3', () => {
@@ -39,9 +39,9 @@ describe('bộ câu hỏi', () => {
   it('báo câu sai không lộ đáp án của trò chọn hình / điền từ', () => {
     for (const t of TOPICS) {
       for (const w of t.words) {
-        expect(promptOf({ topic: t, word: w, type: 'listen' }).text).not.toContain(w.en);
+        expect(promptOf({ kind: 'en', topic: t, word: w, type: 'listen' }).text).not.toContain(w.en);
         const b = fillBlank(t, w);
-        if (b) expect(promptOf({ topic: t, word: w, type: 'fill' }).text).toContain('____');
+        if (b) expect(promptOf({ kind: 'en', topic: t, word: w, type: 'fill' }).text).toContain('____');
       }
     }
   });

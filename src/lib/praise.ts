@@ -2,24 +2,27 @@
 import {
   DONE,
   DONE_OWN,
+  DONE_SUBJECT,
   PRAISES_COMMON,
   PRAISES_EN,
   PRAISES_OWN,
+  PRAISES_SUBJECT,
   TEASE_COMMON,
   TEASE_OWN,
   TIMEOUT_TEASE,
   fillName,
 } from '../data/phrases';
-import type { Lang, Player } from '../data/types';
+import type { Lang, Player, SubjectId } from '../data/types';
 import { pick } from './random';
 import { sfx } from './sfx';
 
-export function cheer(p: Player): { text: string; lang: Lang } {
+export function cheer(p: Player, subject: SubjectId = 'en'): { text: string; lang: Lang } {
   sfx.fun();
   const r = Math.random();
-  if (r < 0.25) return { text: fillName(pick(PRAISES_EN), p), lang: 'en' };
+  if (subject === 'en' && r < 0.25) return { text: fillName(pick(PRAISES_EN), p), lang: 'en' };
   const own = PRAISES_OWN[p.id] ?? [];
-  return { text: fillName(pick(r < 0.65 && own.length ? own : PRAISES_COMMON), p), lang: 'vi' };
+  const pool = r < 0.6 && own.length ? own : r < 0.8 ? PRAISES_SUBJECT[subject] : PRAISES_COMMON;
+  return { text: fillName(pick(pool), p), lang: 'vi' };
 }
 
 /** Chê ngộ nghĩnh khi sai (kèm tiếng "oa oa oa") hoặc hết giờ */
@@ -34,9 +37,10 @@ export function tease(p: Player, timeout = false): string {
 }
 
 /** Lời khen cuối lượt (có thể 2 câu) */
-export function finishLines(p: Player, stars: 0 | 1 | 2 | 3): string[] {
+export function finishLines(p: Player, stars: 0 | 1 | 2 | 3, subject: SubjectId = 'en'): string[] {
   sfx.finish();
-  const lines = [fillName(pick(DONE[Math.max(1, stars) as 1 | 2 | 3]), p)];
+  const pool = DONE[Math.max(1, stars) as 1 | 2 | 3];
+  const lines = [fillName(stars === 3 && Math.random() < 0.5 ? DONE_SUBJECT[subject] : pick(pool), p)];
   if (stars === 3 && DONE_OWN[p.id]) lines.push(DONE_OWN[p.id]);
   return lines;
 }

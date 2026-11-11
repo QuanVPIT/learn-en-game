@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { ACTIVITIES, PLAYERS, type Activity, type Player, type Topic } from '../data';
+import { ACTIVITIES, PLAYERS, type Activity, type Player, type SubjectId } from '../data';
 import type { LevelId } from '../data/levels';
 import { PROMPTS } from '../data/phrases';
+import { isMath, subjectOf, type AnyTopic, type Subject } from '../data/subjects';
 import { sfx } from '../lib/sfx';
 import { setSoundOn } from '../lib/soundSwitch';
 import { storage } from '../lib/storage';
 import { speak, stopSpeaking } from '../lib/voice';
 import { SoundToggle } from '../components/SoundToggle';
+import { World } from '../components/World';
 import { Welcome } from '../screens/Welcome';
+import { Subjects } from '../screens/Subjects';
 import { Topics } from '../screens/Topics';
 import { Activities } from '../screens/Activities';
 import { Learn } from '../screens/Learn';
@@ -24,9 +27,9 @@ import {
   type PlayerProgress,
   type PlayerStars,
 } from './progress';
-import { buildQueue, buildReviewQueue, type QItem } from './quiz';
+import { buildQueue, buildReviewQueue, itemKey, type QItem } from './quiz';
 
-type ScreenName = 'welcome' | 'topics' | 'activities' | 'learn' | 'play' | 'badges' | 'report';
+type ScreenName = 'welcome' | 'subjects' | 'topics' | 'activities' | 'learn' | 'play' | 'badges' | 'report';
 
 interface Play {
   id: number;
@@ -34,9 +37,13 @@ interface Play {
   mode: SessionMode;
 }
 
+// Màu nền trang chủ (chưa chọn môn)
+const HOME = { theme: '#ff5d8f', dark: '#c93a68', bg: ['#c9b6ff', '#ffc4e1', '#9ee9ff'] };
+
 export default function App() {
   const [screen, setScreen] = useState<ScreenName>('welcome');
-  const [topic, setTopic] = useState<Topic | null>(null);
+  const [subjectId, setSubjectId] = useState<SubjectId>(() => storage.get('subject', 'en'));
+  const [topic, setTopic] = useState<AnyTopic | null>(null);
   const [activity, setActivity] = useState<Activity | null>(null);
   const [play, setPlay] = useState<Play | null>(null);
   const [soundOn, setSound] = useState(() => storage.get('sound', true));
@@ -50,6 +57,7 @@ export default function App() {
       storage.get<AllProgress | null>('progress', null),
     ),
   );
+  const subject = subjectOf(subjectId);
   const mine: PlayerProgress = all[player.id] ?? emptyProgress();
   // Bản mới nhất của tiến độ (cho các hàm gọi từ lượt chơi đang chạy)
   const allRef = useRef(all);
@@ -62,6 +70,17 @@ export default function App() {
   useEffect(() => storage.set('progress', all), [all]);
   useEffect(() => storage.set('player', player.id), [player]);
   useEffect(() => storage.set('level', level), [level]);
+  useEffect(() => storage.set('subject', subjectId), [subjectId]);
+
+  // Màu giao diện theo môn đang học
+  const home = screen === 'welcome' || screen === 'subjects' || screen === 'badges' || screen === 'report';
+  useEffect(() => {
+    const r = document.documentElement.style;
+    const c = home ? HOME : { theme: subject.color, dark: subject.dark, bg: subject.bg };
+    r.setProperty('--theme', c.theme);
+    r.setProperty('--theme-dark', c.dark);
+    c.bg.forEach((v, k) => r.setProperty(`--bg${k + 1}`, v));
+  }, [home, subject]);
 
   const update = (fn: (p: PlayerProgress) => PlayerProgress) =>
     setAll((a) => ({ ...a, [player.id]: fn(a[player.id] ?? emptyProgress()) }));
@@ -74,17 +93,24 @@ export default function App() {
   const choosePlayer = async (p: Player) => {
     sfx.pop();
     setPlayer(p);
-    setScreen('topics');
+    setScreen('subjects');
     await speak(PROMPTS.hello(p), 'vi');
-    await speak(PROMPTS.helloEn(p), 'en', { queue: true });
-    void speak(PROMPTS.chooseTopic(p), 'vi', { queue: true });
   };
 
-  const openTopic = (t: Topic) => {
+  const chooseSubject = async (s: Subject) => {
+    sfx.pop();
+    setSubjectId(s.id);
+    go('topics');
+    if (s.id === 'en') await speak(PROMPTS.helloEn(player), 'en');
+    else await speak(PROMPTS.helloMath(player), 'vi');
+    void speak(PROMPTS.chooseTopic(player), 'vi', { queue: true });
+  };
+
+  const openTopic = (t: AnyTopic) => {
     sfx.pop();
     setTopic(t);
     setScreen('activities');
-    void speak(t.title, 'en');
+    void speak(t.title, isMath(t) ? 'vi' : 'en');
   };
 
   const startPlay = (items: QItem[], mode: SessionMode) => {
@@ -101,7 +127,7 @@ export default function App() {
 
   const openReview = () => {
     sfx.pop();
-    const items = buildReviewQueue(mine);
+    const items = buildReviewQueue(mine, subjectId);
     if (items.length) {
       setActivity(null);
       startPlay(items, 'review');
@@ -114,7 +140,7 @@ export default function App() {
     const r = recordSession(
       allRef.current[player.id] ?? emptyProgress(),
       {
-        topicId: isReview ? 'review' : (topic?.id ?? ''),
+        topicId: isReview ? `review-${subjectId}` : (topic?.id ?? ''),
         activity: isReview ? 'review' : activity.id,
         correct,
         total,
@@ -131,17 +157,30 @@ export default function App() {
   return (
     <PlayerContext.Provider value={player}>
       <div className="relative h-full">
+        <World
+          id={home ? 'home' : subject.id}
+          image={home ? undefined : subject.id === 'en' ? 'world-english' : 'world-math'}
+        />
         <SoundToggle on={soundOn} onToggle={() => setSound(!soundOn)} />
 
         {screen === 'welcome' && <Welcome onPick={choosePlayer} />}
-        {screen === 'topics' && (
-          <Topics
+        {screen === 'subjects' && (
+          <Subjects
             progress={mine}
-            onPick={openTopic}
+            onPick={chooseSubject}
             onBack={() => go('welcome')}
-            onReview={openReview}
             onBadges={() => go('badges')}
             onReport={() => go('report')}
+          />
+        )}
+        {screen === 'topics' && (
+          <Topics
+            key={subjectId}
+            subject={subject}
+            progress={mine}
+            onPick={openTopic}
+            onBack={() => go('subjects')}
+            onReview={openReview}
           />
         )}
         {screen === 'activities' && topic && (
@@ -154,7 +193,7 @@ export default function App() {
             onBack={() => go('topics')}
           />
         )}
-        {screen === 'learn' && topic && (
+        {screen === 'learn' && topic && !isMath(topic) && (
           <Learn
             topic={topic}
             onBack={() => go('activities')}
@@ -167,15 +206,15 @@ export default function App() {
             items={play.items}
             mode={play.mode}
             level={level}
-            onAnswer={(q, ok) => update((p) => recordAnswer(p, q.topic.id, q.word.en, ok))}
+            onAnswer={(q, ok) => update((p) => recordAnswer(p, q.topic.id, itemKey(q), ok))}
             onFinish={finishPlay}
             onRetry={(wrong) => startPlay(wrong, play.mode === 'review' ? 'review' : 'retry')}
             onRestart={() => activity && topic && startPlay(buildQueue(topic, activity, mine), 'normal')}
             onBack={backFromPlay}
           />
         )}
-        {screen === 'badges' && <Badges progress={mine} onBack={() => go('topics')} />}
-        {screen === 'report' && <Report all={all} onBack={() => go('topics')} />}
+        {screen === 'badges' && <Badges progress={mine} onBack={() => go('subjects')} />}
+        {screen === 'report' && <Report all={all} onBack={() => go('subjects')} />}
       </div>
     </PlayerContext.Provider>
   );
