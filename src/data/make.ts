@@ -16,6 +16,9 @@ interface TopicInput {
   sentence: (w: Word) => string;
   ask?: Topic['ask'];
   words: RawWord[];
+  section?: string;
+  acts?: Topic['acts'];
+  qnaSelf?: boolean;
 }
 
 export function topic({ words, ...rest }: TopicInput): Topic {

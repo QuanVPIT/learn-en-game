@@ -14,7 +14,9 @@
     "test": "vitest run",
     "audio": "tsx scripts/gen-audio.ts",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "audio:mac": "tsx scripts/gen-audio.ts --mac"
+    "audio:mac": "tsx scripts/gen-audio.ts --mac",
+    "audio:omni": "tsx scripts/gen-audio.ts --omni",
+    "audio:vieneu": "tsx scripts/gen-audio.ts --vieneu"
   },
   "dependencies": {
     "react": "^18.3.1",

@@ -1,6 +1,6 @@
 // Tạo bộ câu hỏi cho một lượt chơi (mọi môn)
 import { TOPICS, type Activity, type Lang, type SubjectId, type Topic, type Word } from '../data';
-import { activitiesFor, canSpell, dialog, fillBlank } from '../data/lessons';
+import { activitiesFor, blankOf, canSpell, dialog, fillBlank, sentenceUsable } from '../data/lessons';
 import { levelOf, type LevelId } from '../data/levels';
 import { findTopic, isMath, type AnyTopic } from '../data/subjects';
 import type { QuestionType } from '../games/types';
@@ -36,8 +36,10 @@ export const itemKey = (i: QItem) => (i.kind === 'en' ? i.word.en : JSON.stringi
 /** Các kiểu câu có thể dùng với một chủ đề (dùng cho Thử thách / Sổ ôn tập) */
 function mixedTypes(topic: Topic, word: Word, withBuild: boolean): QuestionType[] {
   const allowed = new Set(activitiesFor(topic).map((a) => a.id));
-  const types: QuestionType[] = ['listen', 'read', 'readSentence'];
-  if (withBuild) types.push('sentence');
+  const okSentence = sentenceUsable(topic, word);
+  const types: QuestionType[] = ['listen', 'read'];
+  if (okSentence) types.push('readSentence');
+  if (withBuild && blankOf(topic, word)) types.push('sentence');
   if (withBuild && canSpell(word)) types.push('spell');
   if (allowed.has('fill') && fillBlank(topic, word)) types.push('fill');
   if (allowed.has('qna')) types.push('qna');
@@ -58,11 +60,15 @@ function buildEnQueue(topic: Topic, activity: Activity, progress?: PlayerProgres
   ];
   if (activity.id === 'spell' && words.some(canSpell)) words = words.filter(canSpell);
   if (activity.id === 'fill') words = words.filter((w) => fillBlank(topic, w));
+  if (activity.id === 'sentence' || activity.id === 'speakSentence') {
+    const ok = words.filter((w) => blankOf(topic, w));
+    if (ok.length) words = ok;
+  }
   while (words.length < QUESTIONS) words = words.concat(shuffle(words));
 
   return shuffle(words.slice(0, QUESTIONS)).map((word, k) => {
     let type = activity.id as QuestionType | 'challenge';
-    if (type === 'read') type = k % 2 ? 'readSentence' : 'read';
+    if (type === 'read') type = k % 2 && sentenceUsable(topic, word) ? 'readSentence' : 'read';
     if (type === 'challenge') type = pick(mixedTypes(topic, word, true));
     if (type === 'spell' && !canSpell(word)) type = 'sentence';
     return { kind: 'en', topic, word, type: type as QuestionType };

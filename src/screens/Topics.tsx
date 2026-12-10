@@ -88,8 +88,18 @@ export function Topics({
           const done = stars >= max && max > 0;
           const off = OFFSETS[i % OFFSETS.length];
           const nextOff = OFFSETS[(i + 1) % OFFSETS.length];
+          const section = 'section' in t ? t.section : undefined;
+          const prev = topics[i - 1];
+          const prevSection = prev && 'section' in prev ? prev.section : undefined;
+          const heading = section !== prevSection ? (section ?? (i > 0 ? 'Ôn thêm' : undefined)) : undefined;
           return (
             <div key={t.id} className="flex flex-col">
+              {heading && (
+                <div className="mt-2 mb-3 self-center rounded-full border-4 border-white bg-gradient-to-b from-[var(--theme)] to-[var(--theme-dark)] px-5 py-1.5 text-lg font-extrabold text-white shadow-[0_4px_0_var(--theme-dark)]">
+                  {section ? '📘 ' : '✨ '}
+                  {heading}
+                </div>
+              )}
               <button
                 onClick={() => onPick(t)}
                 className="flex animate-rise items-center gap-3 text-left active:scale-[0.97]"

@@ -36,7 +36,8 @@ Chơi online: https://quanvpit.github.io/learn-en-game/
 | 🗣️ Nói câu        | Nói        | Như trên nhưng nói cả câu                      |
 | 🏆 Thử thách      | Tổng hợp   | Trộn các kiểu câu hỏi                          |
 
-- **Giọng đọc tạo sẵn** (giọng macOS Ava Premium + Linh Enhanced, hoặc Google Cloud TTS) thành file âm thanh; câu nào chưa có file thì dùng giọng của máy.
+- **Giọng đọc tạo sẵn** bằng [VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS) (giọng "Thùy Dung", đọc cả tiếng Việt lẫn tiếng Anh) thành file âm thanh; câu nào chưa có file thì dùng giọng của máy.
+- **Ôn tập Học kì 1 – Lớp 1** (Unit 1–8, theo đề cương): từ trọng tâm + mẫu câu từng unit (nghe, đọc, viết, nói) và phần Nói: trả lời câu hỏi của cô giáo.
 - **Phần Nói**: nghe trực tiếp, chấm dễ tính cho trẻ; máy không nhận diện được thì thu âm cho bé nghe lại và bố mẹ chấm.
   Cần mở bằng Safari/Chrome (không mở trong Zalo/Facebook); iPhone/iPad cần bật _Đọc chính tả_.
 
@@ -49,7 +50,7 @@ React 18 · TypeScript · Vite · Tailwind CSS v4 · Vitest · ESLint + Prettier
 ```
 LearnENGame/
 ├── .github/workflows/deploy.yml  # Tự kiểm tra + deploy khi đẩy code lên main
-├── public/audio/                 # File giọng đọc + manifest.json (tạo bằng npm run audio:mac)
+├── public/audio/                 # File giọng đọc + manifest.json (tạo bằng npm run audio:vieneu)
 ├── public/img/                   # Linh vật, biểu tượng môn, nền thế giới (webp)
 ├── design/GEMINI_PROMPTS.md      # Prompt tạo ảnh bằng Gemini
 ├── src/math/                     # Môn Toán: chủ đề lớp 1–3, bộ tạo câu hỏi, hình minh hoạ, màn chơi
@@ -79,19 +80,26 @@ npm install
 npm run dev        # mở http://localhost:5173
 ```
 
-| Lệnh                | Việc làm                                   |
-| ------------------- | ------------------------------------------ |
-| `npm run build`     | Kiểm tra kiểu + build ra thư mục `dist/`   |
-| `npm run test`      | Chạy kiểm thử                              |
-| `npm run lint`      | Kiểm tra lỗi code (ESLint)                 |
-| `npm run format`    | Định dạng code (Prettier)                  |
-| `npm run check`     | Typecheck + lint + test                    |
-| `npm run audio:mac` | Tạo giọng đọc bằng giọng macOS cho câu mới |
-| `npm run audio`     | Tạo giọng đọc bằng Google Cloud TTS        |
+| Lệnh                   | Việc làm                                              |
+| ---------------------- | ----------------------------------------------------- |
+| `npm run build`        | Kiểm tra kiểu + build ra thư mục `dist/`              |
+| `npm run test`         | Chạy kiểm thử                                         |
+| `npm run lint`         | Kiểm tra lỗi code (ESLint)                            |
+| `npm run format`       | Định dạng code (Prettier)                             |
+| `npm run check`        | Typecheck + lint + test                               |
+| `npm run audio:vieneu` | Tạo giọng đọc bằng VieNeu-TTS cho câu mới (đang dùng) |
+| `npm run audio:mac`    | Tạo giọng đọc bằng giọng macOS cho câu mới            |
+| `npm run audio`        | Tạo giọng đọc bằng Google Cloud TTS                   |
 
 ## Giọng đọc
 
-**Cách đang dùng – giọng macOS (miễn phí):**
+**Cách đang dùng – VieNeu-TTS v3 Turbo (miễn phí, chạy trên máy, giấy phép Apache-2.0):**
+
+1. Cài một lần (cần [uv](https://docs.astral.sh/uv/)): `uv venv .venv-vieneu --python 3.12 && uv pip install --python .venv-vieneu vieneu soundfile`
+2. Chạy `npm run audio:vieneu` (chỉ tạo câu mới) hoặc `npm run audio:vieneu -- --force` (tạo lại tất cả, khoảng 40 phút trên Mac M1).
+3. Đổi giọng: biến môi trường `VIENEU_VOICE_VI` / `VIENEU_VOICE_EN` (tên giọng có sẵn của VieNeu, vd "Trúc Ly"); mặc định "Thùy Dung".
+
+**Cách cũ – giọng macOS:**
 
 1. Tải giọng: System Settings → Accessibility → Read & Speak → System voice → Manage Voices
    (hoặc VoiceOver Utility → Speech → Voice → Customize…): **Ava (Premium)** và **Linh (Enhanced)**.

@@ -1,4 +1,5 @@
 import { GRADE1 } from './grade1';
+import { GRADE1_HK1 } from './grade1-hk1';
 import { GRADE2 } from './grade2';
 import { GRADE3 } from './grade3';
 import { GRADE4 } from './grade4';
@@ -9,7 +10,7 @@ export * from './types';
 export { ACTIVITIES } from './activities';
 export { PLAYERS } from './players';
 
-export const TOPICS: Topic[] = [...GRADE1, ...GRADE2, ...GRADE3, ...GRADE4, ...GRADE5];
+export const TOPICS: Topic[] = [...GRADE1_HK1, ...GRADE1, ...GRADE2, ...GRADE3, ...GRADE4, ...GRADE5];
 
 export const GRADES: { id: Grade; label: string; note: string }[] = [
   { id: 1, label: 'Lớp 1', note: 'Ôn lại' },

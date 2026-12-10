@@ -24,6 +24,12 @@ export interface Topic {
   /** Câu hỏi (hoặc câu đáp nếu `sentence` là câu hỏi) đi kèm câu mẫu */
   ask?: string | ((w: Word) => string);
   words: Word[];
+  /** Nhóm hiển thị trên bản đồ (vd "Ôn tập Học kì 1") — các chủ đề cùng nhóm đứng liền nhau dưới một tiêu đề */
+  section?: string;
+  /** Chỉ dùng các trò này (bỏ qua quy tắc theo lớp) */
+  acts?: EnActivityId[];
+  /** Trò Hỏi – Đáp lấy câu nhiễu từ chính chủ đề này */
+  qnaSelf?: boolean;
 }
 
 export type EnActivityId =

@@ -4,3 +4,7 @@ dist
 .DS_Store
 .env.local
 .env*.local
+.venv-tts/
+scripts/.omni-done.txt
+.venv-vieneu/
+scripts/.vieneu-done.txt

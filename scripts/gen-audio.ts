@@ -1,8 +1,12 @@
 // Tạo file giọng đọc cho mọi câu trong game. Có 2 nguồn giọng:
 //   npm run audio:mac  – giọng có sẵn của macOS (miễn phí, không cần tài khoản) → file .m4a
 //   npm run audio      – Google Cloud Text-to-Speech (cần GOOGLE_TTS_API_KEY trong .env.local) → file .mp3
+//   npm run audio:vieneu – VieNeu-TTS v3 Turbo chạy trên máy (cần .venv-vieneu, xem README), giọng có sẵn
+//                        "Thùy Dung" cho cả Việt và Anh → file .m4a. Chạy lại sẽ làm tiếp phần còn dở.
+//   npm run audio:omni – OmniVoice chạy trên máy (cần .venv-tts, xem README), nhân bản giọng mẫu
+//                        trong scripts/voices → file .m4a. Chạy lại sẽ làm tiếp phần còn dở.
 // Câu nào đã có file thì bỏ qua; thêm --force để tạo lại tất cả (vd. sau khi tải giọng mới).
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -23,7 +27,9 @@ import type { Lang } from '../src/data/types';
 const run = promisify(execFile);
 const ROOT = join(import.meta.dirname, '..');
 const OUT = join(ROOT, 'public', 'audio');
-const MAC = process.argv.includes('--mac');
+const OMNI = process.argv.includes('--omni');
+const VIENEU = process.argv.includes('--vieneu');
+const MAC = process.argv.includes('--mac') || OMNI || VIENEU;
 const FORCE = process.argv.includes('--force');
 const EXT = MAC ? 'm4a' : 'mp3';
 
@@ -87,6 +93,8 @@ async function main() {
   const keys = new Set(phrases.map((p) => audioKey(p.lang, p.text)));
   const file = (k: string) => join(OUT, `${k}.${EXT}`);
   const todo = phrases.filter((p) => FORCE || !existsSync(file(audioKey(p.lang, p.text))));
+  if (OMNI) return runPython('omnivoice-gen.py', '.venv-tts', '.omni-done.txt', 'OmniVoice', phrases, keys, file);
+  if (VIENEU) return runPython('vieneu-gen.py', '.venv-vieneu', '.vieneu-done.txt', 'VieNeu-TTS', phrases, keys, file);
   console.log(`🎙️  Giọng ${MAC ? 'macOS' : 'Google'}: ${phrases.length} câu, cần tạo ${todo.length} câu…`);
 
   let done = 0;
@@ -128,6 +136,39 @@ async function main() {
   const files = [...keys].filter((k) => existsSync(file(k))).sort();
   writeFileSync(join(OUT, 'manifest.json'), JSON.stringify({ ext: EXT, files }));
   console.log(`\n✅ Xong: ${files.length}/${keys.size} câu có giọng đọc, lỗi ${failed}, xoá ${removed} file cũ.`);
+}
+
+// ---------- Giọng AI chạy trên máy (OmniVoice / VieNeu-TTS) ----------
+async function runPython(
+  script: string,
+  venv: string,
+  doneName: string,
+  label: string,
+  phrases: ReturnType<typeof allPhrases>,
+  keys: Set<string>,
+  file: (k: string) => string,
+) {
+  const doneFile = join(ROOT, 'scripts', doneName);
+  const done = new Set(existsSync(doneFile) ? readFileSync(doneFile, 'utf8').split('\n').filter(Boolean) : []);
+  if (FORCE) done.clear();
+  if (FORCE && existsSync(doneFile)) unlinkSync(doneFile);
+  const todo = phrases
+    .map((p) => ({ key: audioKey(p.lang, p.text), lang: p.lang, text: p.text }))
+    .filter((p) => !done.has(p.key));
+  console.log(`🎙️  ${label}: ${phrases.length} câu, cần tạo ${todo.length} câu…`);
+  const list = join(mkdtempSync(join(tmpdir(), 'omni-')), 'todo.json');
+  writeFileSync(list, JSON.stringify(todo));
+  if (todo.length) {
+    await new Promise<void>((resolve, reject) => {
+      const py = spawn(join(ROOT, venv, 'bin', 'python'), [join(ROOT, 'scripts', script), list], {
+        stdio: ['ignore', 'inherit', 'ignore'],
+      });
+      py.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`${label} dừng với mã ${code}`))));
+    });
+  }
+  const files = [...keys].filter((k) => existsSync(file(k))).sort();
+  writeFileSync(join(OUT, 'manifest.json'), JSON.stringify({ ext: EXT, files }));
+  console.log(`✅ Xong: ${files.length}/${keys.size} câu có giọng đọc.`);
 }
 
 void main();

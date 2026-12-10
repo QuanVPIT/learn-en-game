@@ -16,8 +16,8 @@ describe('dữ liệu bài học', () => {
 
   for (const t of TOPICS) {
     describe(t.id, () => {
-      it('có ít nhất 5 từ, không trùng từ, không trùng hình', () => {
-        expect(t.words.length).toBeGreaterThanOrEqual(5);
+      it('có đủ từ (≥ 5, riêng chủ đề ôn tập ≥ 3), không trùng từ, không trùng hình', () => {
+        expect(t.words.length).toBeGreaterThanOrEqual(t.section ? 3 : 5);
         expect(new Set(t.words.map((w) => w.en)).size).toBe(t.words.length);
         expect(new Set(t.words.map((w) => w.pic)).size).toBe(t.words.length);
       });
